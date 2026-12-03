@@ -67,6 +67,11 @@ export const browserMock = {
     onMoved: { addListener: vi.fn() },
     onRemoved: { addListener: vi.fn() },
   },
+  contextualIdentities: {
+    get: vi.fn(),
+    query: vi.fn(),
+    create: vi.fn(),
+  },
   contextMenus: {
     create: vi.fn(),
     update: vi.fn(),

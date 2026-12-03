@@ -1,5 +1,6 @@
 import browser from 'webextension-polyfill';
 import type { TabGroups } from 'webextension-polyfill';
+import { createTabInContainer } from './containers';
 import { getDeviceId } from './deviceId';
 import { devLog } from './devLog';
 import {
@@ -11,7 +12,13 @@ import {
 import { markIntentionalClose } from './intentionalClose';
 import { readLocalGroupState } from './localState';
 import type { SyncedGroup } from './model';
-import { applyRemoteGroup, closeLocalGroup, computeMergeAdditions, localGroupExists } from './reconciler';
+import {
+  applyRemoteGroup,
+  closeLocalGroup,
+  computeMergeAdditions,
+  localGroupExists,
+  toLocalTabRefs,
+} from './reconciler';
 import { t } from './i18n';
 import { setSnapshot } from './snapshot';
 import { getAllSyncedGroups, removeSyncedGroup, setSyncedGroup } from './syncStorage';
@@ -164,7 +171,10 @@ export async function openGroup(syncId: string, group: SyncedGroup): Promise<voi
   const createdIds: number[] = [];
 
   for (const tab of group.tabs) {
-    const created = await browser.tabs.create({ url: tab.url, windowId: currentWindow.id, active: false });
+    const created = await createTabInContainer(
+      { url: tab.url, windowId: currentWindow.id, active: false },
+      tab.container,
+    );
     if (created.id !== undefined) {
       createdIds.push(created.id);
     }
@@ -240,12 +250,13 @@ export async function mergeLocalAndSynced(
 ): Promise<void> {
   const tabGroup = await browser.tabGroups.get(localGroupId);
   const localTabs = await browser.tabs.query({ groupId: localGroupId });
-  const localUrls = localTabs.map((tab) => tab.url ?? '');
-
-  const additions = computeMergeAdditions(localUrls, group.tabs);
+  const additions = computeMergeAdditions(await toLocalTabRefs(localTabs), group.tabs);
   const createdIds: number[] = [];
   for (const tab of additions) {
-    const created = await browser.tabs.create({ url: tab.url, windowId: tabGroup.windowId, active: false });
+    const created = await createTabInContainer(
+      { url: tab.url, windowId: tabGroup.windowId, active: false },
+      tab.container,
+    );
     if (created.id !== undefined) {
       createdIds.push(created.id);
     }

@@ -129,3 +129,21 @@ describe('diffTabUrls', () => {
     expect(diffTabUrls(previous, current)).toEqual({ added: ['https://b.example'], removed: ['https://a.example'] });
   });
 });
+
+describe('tabsEqual with containers', () => {
+  const base = { url: 'https://a.example', title: 'A', index: 0 };
+  const work = { name: 'Work', color: 'blue', icon: 'briefcase' };
+
+  it('detects a container change', () => {
+    expect(tabsEqual([{ ...base, container: null }], [{ ...base, container: work }])).toBe(false);
+    expect(tabsEqual([{ ...base, container: work }], [{ ...base, container: { ...work, name: 'Home' } }])).toBe(false);
+  });
+
+  it('distinguishes an unknown container from no container', () => {
+    expect(tabsEqual([base], [{ ...base, container: null }])).toBe(false);
+  });
+
+  it('ignores color and icon differences', () => {
+    expect(tabsEqual([{ ...base, container: work }], [{ ...base, container: { ...work, color: 'red' } }])).toBe(true);
+  });
+});

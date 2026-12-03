@@ -1,8 +1,16 @@
+export interface SyncedContainer {
+  name: string;
+  color: string;
+  icon: string;
+}
+
 export interface SyncedTab {
   url: string;
   title: string;
   index: number;
   customTitle?: string;
+  /** `null`: outside any container. Absent: unknown (written by a version without container support). */
+  container?: SyncedContainer | null;
 }
 
 export interface SyncedGroup {
@@ -29,6 +37,22 @@ export function syncedGroupIdFromKey(key: string): string {
   return key.slice(SYNCED_GROUP_KEY_PREFIX.length);
 }
 
+/**
+ * Containers are identified by their name: color and icon only matter when the container
+ * has to be created, so devices that disagree on them do not keep overwriting each other.
+ */
+export function containersEqual(a: SyncedContainer | null | undefined, b: SyncedContainer | null | undefined): boolean {
+  return a?.name === b?.name && (a === undefined) === (b === undefined);
+}
+
+/** Whether a local tab's container satisfies a synced one; an unknown synced container accepts any. */
+export function containerMatches(
+  synced: SyncedContainer | null | undefined,
+  local: SyncedContainer | null | undefined,
+): boolean {
+  return synced === undefined || synced?.name === local?.name;
+}
+
 export function tabsEqual(a: SyncedTab[], b: SyncedTab[]): boolean {
   if (a.length !== b.length) {
     return false;
@@ -41,7 +65,8 @@ export function tabsEqual(a: SyncedTab[], b: SyncedTab[]): boolean {
       tabA.url === tabB.url &&
       tabA.title === tabB.title &&
       tabA.index === tabB.index &&
-      tabA.customTitle === tabB.customTitle
+      tabA.customTitle === tabB.customTitle &&
+      containersEqual(tabA.container, tabB.container)
     );
   });
 }

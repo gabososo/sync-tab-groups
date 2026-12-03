@@ -6,6 +6,64 @@ function tab(url: string, index: number, title = url): SyncedTab {
   return { url, title, index };
 }
 
+function urls(...list: string[]) {
+  return list.map((url) => ({ url }));
+}
+
+const work = { name: 'Work', color: 'blue', icon: 'briefcase' };
+const home = { name: 'Home', color: 'red', icon: 'circle' };
+
+describe('container matching', () => {
+  const url = 'https://a.example';
+
+  it('replaces a tab open in another container', () => {
+    const actions = computeReconcileActions([{ id: 1, url, container: home }], [{ ...tab(url, 0), container: work }]);
+
+    expect(actions).toEqual([
+      { type: 'removeTab', tabId: 1 },
+      { type: 'createTab', url, title: url, groupIndex: 0, container: work },
+    ]);
+  });
+
+  it('pairs identical URLs with the tab of the same container', () => {
+    const local = [
+      { id: 1, url, container: work },
+      { id: 2, url, container: null },
+    ];
+    const remote = [
+      { ...tab(url, 0), container: null },
+      { ...tab(url, 1), container: work },
+    ];
+
+    expect(computeReconcileActions(local, remote)).toEqual([
+      { type: 'moveTab', tabId: 2, groupIndex: 0 },
+      { type: 'moveTab', tabId: 1, groupIndex: 1 },
+    ]);
+  });
+
+  it('keeps a contained tab when the remote container is unknown', () => {
+    const actions = computeReconcileActions([{ id: 1, url, container: work }], [tab(url, 0)]);
+
+    expect(actions).toEqual([{ type: 'moveTab', tabId: 1, groupIndex: 0 }]);
+  });
+
+  it('matches containers by name even when color and icon differ', () => {
+    const actions = computeReconcileActions(
+      [{ id: 1, url, container: { ...work, color: 'green' } }],
+      [{ ...tab(url, 0), container: work }],
+    );
+
+    expect(actions).toEqual([{ type: 'moveTab', tabId: 1, groupIndex: 0 }]);
+  });
+
+  it('merges a remote tab whose URL is only open in another container', () => {
+    const remote = [{ ...tab(url, 0), container: work }];
+
+    expect(computeMergeAdditions([{ url, container: null }], remote)).toEqual(remote);
+    expect(computeMergeAdditions([{ url, container: work }], remote)).toEqual([]);
+  });
+});
+
 describe('computeReconcileActions', () => {
   it('returns only moveTab actions when local already matches remote', () => {
     const local: LocalTabRef[] = [
@@ -90,13 +148,13 @@ describe('computeMergeAdditions', () => {
   it('returns nothing when every remote tab is already local', () => {
     const remote = [tab('https://a.example', 0), tab('https://b.example', 1)];
 
-    expect(computeMergeAdditions(['https://a.example', 'https://b.example'], remote)).toEqual([]);
+    expect(computeMergeAdditions(urls('https://a.example', 'https://b.example'), remote)).toEqual([]);
   });
 
   it('returns every remote tab when there is no overlap', () => {
     const remote = [tab('https://a.example', 0), tab('https://b.example', 1)];
 
-    expect(computeMergeAdditions(['https://c.example'], remote)).toEqual(remote);
+    expect(computeMergeAdditions(urls('https://c.example'), remote)).toEqual(remote);
   });
 
   it('dedups on exact URL only and keeps remote order', () => {
@@ -106,7 +164,7 @@ describe('computeMergeAdditions', () => {
       tab('https://a.example/', 2),
     ];
 
-    expect(computeMergeAdditions(['https://b.example'], remote)).toEqual([
+    expect(computeMergeAdditions(urls('https://b.example'), remote)).toEqual([
       tab('https://a.example', 0),
       tab('https://a.example/', 2),
     ]);
@@ -115,7 +173,7 @@ describe('computeMergeAdditions', () => {
   it('handles duplicate local URLs', () => {
     const remote = [tab('https://a.example', 0), tab('https://new.example', 1, 'New')];
 
-    expect(computeMergeAdditions(['https://a.example', 'https://a.example'], remote)).toEqual([
+    expect(computeMergeAdditions(urls('https://a.example', 'https://a.example'), remote)).toEqual([
       tab('https://new.example', 1, 'New'),
     ]);
   });

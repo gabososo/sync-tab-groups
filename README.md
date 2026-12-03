@@ -7,7 +7,7 @@ live-synced, or close it without losing it.
 
 ## Features
 
-- Share any local tab group: its title, color, collapsed state and tab list (URL, title, custom title, order) are synced.
+- Share any local tab group: its title, color, collapsed state and tab list (URL, title, custom title, container, order) are synced.
 - Live two-way sync: while a synced group is open on several devices, adding, removing or reordering tabs, renaming the
   group or changing its color on one device is applied on the others.
 - Open a synced group on a device where it is not open yet. Closing it there keeps it available in the cloud.
@@ -15,6 +15,7 @@ live-synced, or close it without losing it.
 - Same-name conflict handling: opening a synced group when a local group has the same name (case and surrounding spaces
   ignored) offers to rename the local group, keep the local tabs, keep the cloud tabs, or merge both.
 - "Sync now" button to force a local catch-up.
+- Containers: each synced tab reopens in its container on the other devices (see the FAQ).
 - Custom tab titles: right-click a tab, then "Rename tab" (and "Reset title" to undo). Synced with the group, see the
   FAQ.
 - English and French interface.
@@ -52,10 +53,17 @@ Open the extension popup (toolbar button). It has three sections:
   and tab group events, debounced by 500 ms, compared to the last snapshot, and written to `storage.sync` only if
   something actually changed.
 - Incoming changes are detected through `storage.onChanged`. The extension ignores its own writes (device id check),
-  then reconciles the open local group with the remote one: tabs are matched by URL, missing ones are created, obsolete
+  then reconciles the open local group with the remote one: tabs are matched by URL and container, missing ones are created, obsolete
   ones are closed, order is restored, then title, color and collapsed state are applied.
 
 ## FAQ
+
+### How are containers synced?
+
+Only the container's name, color and icon are synced, never cookies or logins. On the receiving device, a tab is opened
+in the container with the same name; that container is created if it does not exist. Containers are matched by name, so
+renaming one, or built-in containers named differently because devices use different languages, leads to a separate
+container. Update the extension on every device: older versions drop the container information when they write a group.
 
 ### When does the auto-sync take place in the background?
 

@@ -28,8 +28,8 @@ describe('readLocalGroupState', () => {
       color: 'blue',
       collapsed: false,
       tabs: [
-        { url: 'https://a.example', title: 'A', index: 0 },
-        { url: 'https://b.example', title: 'B', index: 1 },
+        { url: 'https://a.example', title: 'A', index: 0, container: null },
+        { url: 'https://b.example', title: 'B', index: 1, container: null },
       ],
       updatedAt: expect.any(Number),
       updatedBy: 'device-1',
@@ -50,8 +50,8 @@ describe('readLocalGroupState', () => {
     const result = await readLocalGroupState(7, 'sync-1', 'device-1');
 
     expect(result.tabs).toEqual([
-      { url: 'https://a.example', title: 'Mine', index: 0, customTitle: 'Mine' },
-      { url: 'https://b.example', title: 'B', index: 1 },
+      { url: 'https://a.example', title: 'Mine', index: 0, customTitle: 'Mine', container: null },
+      { url: 'https://b.example', title: 'B', index: 1, container: null },
     ]);
     expect(result.tabs[1]).not.toHaveProperty('customTitle');
     browserMock.sessions.getTabValue.mockReset();
@@ -64,6 +64,6 @@ describe('readLocalGroupState', () => {
     const result = await readLocalGroupState(7, 'sync-1', 'device-1');
 
     expect(result.title).toBe('');
-    expect(result.tabs).toEqual([{ url: '', title: '', index: 0 }]);
+    expect(result.tabs).toEqual([{ url: '', title: '', index: 0, container: null }]);
   });
 });
