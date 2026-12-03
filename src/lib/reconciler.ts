@@ -1,20 +1,25 @@
 import browser from 'webextension-polyfill';
-import type { TabGroups } from 'webextension-polyfill';
-import type { SyncedGroup, SyncedTab } from './model';
+import type { TabGroups, Tabs } from 'webextension-polyfill';
+import { createTabInContainer, describeContainer } from './containers';
+import { containerMatches, type SyncedContainer, type SyncedGroup, type SyncedTab } from './model';
 import { applyRemoteCustomTitle } from './tabTitle';
 
-export interface LocalTabRef {
-  id: number;
+export interface LocalTabContent {
   url: string;
+  container?: SyncedContainer | null;
+}
+
+export interface LocalTabRef extends LocalTabContent {
+  id: number;
 }
 
 export type ReconcileAction =
   | { type: 'removeTab'; tabId: number }
-  | { type: 'createTab'; url: string; title: string; groupIndex: number }
+  | { type: 'createTab'; url: string; title: string; groupIndex: number; container?: SyncedContainer | null }
   | { type: 'moveTab'; tabId: number; groupIndex: number };
 
 /**
- * Pure diff: matches local tabs to remote tabs by URL (first unmatched match wins,
+ * Pure diff: matches local tabs to remote tabs by URL and container (first unmatched match wins,
  * greedy in remote order), so duplicate URLs and reordering are handled deterministically.
  */
 export function computeReconcileActions(localTabs: LocalTabRef[], remoteTabs: SyncedTab[]): ReconcileAction[] {
@@ -22,7 +27,9 @@ export function computeReconcileActions(localTabs: LocalTabRef[], remoteTabs: Sy
   const matchedByRemoteIndex = new Map<number, LocalTabRef>();
 
   remoteTabs.forEach((remoteTab, i) => {
-    const match = remaining.find((tab) => !tab.matched && tab.url === remoteTab.url);
+    const match = remaining.find(
+      (tab) => !tab.matched && tab.url === remoteTab.url && containerMatches(remoteTab.container, tab.container),
+    );
     if (match) {
       match.matched = true;
       matchedByRemoteIndex.set(i, match);
@@ -42,7 +49,13 @@ export function computeReconcileActions(localTabs: LocalTabRef[], remoteTabs: Sy
     if (match) {
       actions.push({ type: 'moveTab', tabId: match.id, groupIndex: i });
     } else {
-      actions.push({ type: 'createTab', url: remoteTab.url, title: remoteTab.title, groupIndex: i });
+      actions.push({
+        type: 'createTab',
+        url: remoteTab.url,
+        title: remoteTab.title,
+        groupIndex: i,
+        ...(remoteTab.container !== undefined && { container: remoteTab.container }),
+      });
     }
   });
 
@@ -51,12 +64,26 @@ export function computeReconcileActions(localTabs: LocalTabRef[], remoteTabs: Sy
 
 /**
  * Pure diff for merging (never deletes): returns the remote tabs whose URL is not
- * already present locally, keeping the remote relative order. Used when two same-named
+ * already present locally in the same container, keeping the remote relative order. Used when two same-named
  * groups are combined and every local tab must be preserved.
  */
-export function computeMergeAdditions(localUrls: string[], remoteTabs: SyncedTab[]): SyncedTab[] {
-  const present = new Set(localUrls);
-  return remoteTabs.filter((tab) => !present.has(tab.url));
+export function computeMergeAdditions(localTabs: LocalTabContent[], remoteTabs: SyncedTab[]): SyncedTab[] {
+  return remoteTabs.filter(
+    (remoteTab) =>
+      !localTabs.some((tab) => tab.url === remoteTab.url && containerMatches(remoteTab.container, tab.container)),
+  );
+}
+
+export async function toLocalTabRefs(tabs: Tabs.Tab[]): Promise<LocalTabRef[]> {
+  return Promise.all(
+    tabs
+      .filter((tab): tab is Tabs.Tab & { id: number } => tab.id !== undefined)
+      .map(async (tab) => ({
+        id: tab.id,
+        url: tab.url ?? '',
+        container: await describeContainer(tab.cookieStoreId),
+      })),
+  );
 }
 
 export async function applyRemoteGroup(
@@ -67,9 +94,7 @@ export async function applyRemoteGroup(
   const tabGroup = await browser.tabGroups.get(localGroupId);
   const localTabs = await browser.tabs.query({ groupId: localGroupId });
   const sorted = [...localTabs].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
-  const localRefs: LocalTabRef[] = sorted
-    .filter((tab): tab is typeof tab & { id: number } => tab.id !== undefined)
-    .map((tab) => ({ id: tab.id, url: tab.url ?? '' }));
+  const localRefs = await toLocalTabRefs(sorted);
 
   const actions = computeReconcileActions(localRefs, remoteGroup.tabs);
   actions.forEach((action) => onAction?.(action));
@@ -81,11 +106,10 @@ export async function applyRemoteGroup(
   const tabIdByGroupIndex = new Map<number, number>();
   for (const action of actions) {
     if (action.type === 'createTab') {
-      const created = await browser.tabs.create({
-        url: action.url,
-        windowId: tabGroup.windowId,
-        active: false,
-      });
+      const created = await createTabInContainer(
+        { url: action.url, windowId: tabGroup.windowId, active: false },
+        action.container,
+      );
       if (created.id !== undefined) {
         await browser.tabs.group({ tabIds: created.id, groupId: localGroupId });
         tabIdByGroupIndex.set(action.groupIndex, created.id);

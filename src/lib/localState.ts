@@ -1,4 +1,5 @@
 import browser from 'webextension-polyfill';
+import { describeContainer } from './containers';
 import type { SyncedGroup, SyncedTab } from './model';
 import { getCustomTitle } from './tabTitle';
 
@@ -18,6 +19,12 @@ export async function readLocalGroupState(
 
       if (customTitle !== undefined) {
         syncedTab.customTitle = customTitle;
+      }
+
+      const container = await describeContainer(tab.cookieStoreId);
+
+      if (container !== undefined) {
+        syncedTab.container = container;
       }
 
       return syncedTab;
