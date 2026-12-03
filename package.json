@@ -1,6 +1,6 @@
 {
   "name": "sync-tab-groups",
-  "version": "0.6.5",
+  "version": "0.7.0",
   "description": "Synchronizes Firefox tab groups and their content across devices",
   "private": true,
   "type": "module",
