@@ -1,6 +1,8 @@
 import browser from 'webextension-polyfill';
+import { createSerialQueue } from './serialQueue';
 
 const MAP_KEY = 'localGroupMap';
+const enqueue = createSerialQueue();
 
 type RawMap = Record<string, string>;
 
@@ -29,25 +31,31 @@ export async function getLocalGroupIdForSyncId(syncId: string): Promise<number |
 }
 
 export async function setMapping(localGroupId: number, syncId: string): Promise<void> {
-  const map = await readMap();
-  map[String(localGroupId)] = syncId;
-  await writeMap(map);
+  await enqueue(async () => {
+    const map = await readMap();
+    map[String(localGroupId)] = syncId;
+    await writeMap(map);
+  });
 }
 
 export async function removeMappingByLocalGroupId(localGroupId: number): Promise<void> {
-  const map = await readMap();
-  delete map[String(localGroupId)];
-  await writeMap(map);
+  await enqueue(async () => {
+    const map = await readMap();
+    delete map[String(localGroupId)];
+    await writeMap(map);
+  });
 }
 
 export async function removeMappingBySyncId(syncId: string): Promise<void> {
-  const map = await readMap();
-  for (const [localId, mappedSyncId] of Object.entries(map)) {
-    if (mappedSyncId === syncId) {
-      delete map[localId];
+  await enqueue(async () => {
+    const map = await readMap();
+    for (const [localId, mappedSyncId] of Object.entries(map)) {
+      if (mappedSyncId === syncId) {
+        delete map[localId];
+      }
     }
-  }
-  await writeMap(map);
+    await writeMap(map);
+  });
 }
 
 export async function getAllMappedLocalGroupIds(): Promise<Set<number>> {
@@ -63,5 +71,5 @@ export async function getAllMappings(): Promise<Array<{ localGroupId: number; sy
 }
 
 export async function clearAllMappings(): Promise<void> {
-  await writeMap({});
+  await enqueue(() => writeMap({}));
 }

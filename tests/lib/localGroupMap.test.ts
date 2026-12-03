@@ -26,6 +26,15 @@ describe('localGroupMap', () => {
     expect(await getLocalGroupIdForSyncId('sync-1')).toBe(42);
   });
 
+  it('does not lose removals running concurrently', async () => {
+    await setMapping(1, 'sync-1');
+    await setMapping(2, 'sync-2');
+
+    await Promise.all([removeMappingBySyncId('sync-1'), removeMappingBySyncId('sync-2')]);
+
+    expect(await getAllMappedLocalGroupIds()).toEqual(new Set());
+  });
+
   it('removes a mapping by local group id', async () => {
     await setMapping(42, 'sync-1');
     await removeMappingByLocalGroupId(42);

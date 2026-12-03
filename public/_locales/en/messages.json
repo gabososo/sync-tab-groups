@@ -90,5 +90,49 @@
   },
   "localGroupSuffix": {
     "message": "local"
+  },
+  "cloudPanelTitle": {
+    "message": "Cloud storage"
+  },
+  "cloudUsage": {
+    "message": "$USED$ KB used of $QUOTA$ KB ($PERCENT$%)",
+    "placeholders": {
+      "used": {
+        "content": "$1"
+      },
+      "quota": {
+        "content": "$2"
+      },
+      "percent": {
+        "content": "$3"
+      }
+    }
+  },
+  "cloudUsageUnavailable": {
+    "message": "Storage usage unavailable"
+  },
+  "cloudReset": {
+    "message": "Reset cloud data"
+  },
+  "cloudResetWarning": {
+    "message": "All synced groups will be deleted from the cloud, on every device. Open tabs are kept as local groups. This cannot be undone."
+  },
+  "cloudResetConfirm": {
+    "message": "Yes, delete everything"
+  },
+  "cloudResetFailed": {
+    "message": "Reset failed. Please try again."
+  },
+  "tabGroups": {
+    "message": "Groups"
+  },
+  "tabCloud": {
+    "message": "Cloud"
+  },
+  "syncErrorTooLarge": {
+    "message": "Not synced: this group exceeds the 8 KB limit. Split it or close some tabs."
+  },
+  "syncErrorWriteFailed": {
+    "message": "Not synced: Firefox rejected the write. Check the cloud storage usage."
   }
 }

@@ -21,7 +21,8 @@ import {
 } from './reconciler';
 import { t } from './i18n';
 import { setSnapshot } from './snapshot';
-import { getAllSyncedGroups, removeSyncedGroup, setSyncedGroup } from './syncStorage';
+import { clearSyncError, getSyncErrors, pushSyncedGroup, writeSyncedGroup, type SyncErrorReason } from './syncErrors';
+import { getAllSyncedGroups, removeSyncedGroup } from './syncStorage';
 
 export interface LocalGroupInfo {
   localGroupId: number;
@@ -34,6 +35,7 @@ export interface SyncedGroupInfo {
   syncId: string;
   group: SyncedGroup;
   localGroupId?: number;
+  syncError?: SyncErrorReason;
 }
 
 /**
@@ -123,12 +125,12 @@ async function resolveLocalGroupId(syncId: string): Promise<number | undefined> 
 }
 
 export async function listSyncedGroups(): Promise<SyncedGroupInfo[]> {
-  const [allSynced, order] = await Promise.all([getAllSyncedGroups(), getLocalGroupOrder()]);
+  const [allSynced, order, errors] = await Promise.all([getAllSyncedGroups(), getLocalGroupOrder(), getSyncErrors()]);
   const infos: SyncedGroupInfo[] = [];
 
   for (const [syncId, group] of allSynced) {
     const localGroupId = await resolveLocalGroupId(syncId);
-    infos.push({ syncId, group, localGroupId });
+    infos.push({ syncId, group, localGroupId, syncError: errors[syncId] });
   }
 
   devLog('Popup : groupes synchronisés lus depuis storage.sync', {
@@ -159,7 +161,7 @@ export async function shareGroup(localGroupId: number): Promise<void> {
   const deviceId = await getDeviceId();
   const state = await readLocalGroupState(localGroupId, syncId, deviceId);
 
-  await setSyncedGroup(state);
+  await writeSyncedGroup(state);
   await setMapping(localGroupId, syncId);
   await setSnapshot(syncId, state);
 
@@ -210,7 +212,7 @@ async function linkAndPush(syncId: string, localGroupId: number): Promise<Synced
   const state = await readLocalGroupState(localGroupId, syncId, deviceId);
 
   await setMapping(localGroupId, syncId);
-  await setSyncedGroup(state);
+  await pushSyncedGroup(state);
   await setSnapshot(syncId, state);
 
   return state;
@@ -316,6 +318,7 @@ export async function closeGroup(localGroupId: number): Promise<void> {
 export async function deleteGroupEverywhere(syncId: string, title: string): Promise<void> {
   devLog(`Groupe "${title}" supprimé de la sync → partout`);
   await removeSyncedGroup(syncId);
+  await clearSyncError(syncId);
 }
 
 /**

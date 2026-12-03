@@ -7,7 +7,8 @@ import { getAllMappedLocalGroupIds, getSyncIdForLocalGroup, removeMappingByLocal
 import { readLocalGroupState } from '../lib/localState';
 import { diffTabUrls, groupContentEqual, summarizeGroup } from '../lib/model';
 import { clearSnapshot, getSnapshot, setSnapshot } from '../lib/snapshot';
-import { removeSyncedGroup, setSyncedGroup } from '../lib/syncStorage';
+import { clearSyncError, pushSyncedGroup } from '../lib/syncErrors';
+import { removeSyncedGroup } from '../lib/syncStorage';
 import { resolveTabGroupChange } from '../lib/tabGroupTracking';
 
 const DEBOUNCE_MS = 500;
@@ -30,6 +31,9 @@ export async function runSyncLocalGroup(localGroupId: number): Promise<void> {
   runningGroups.add(localGroupId);
   try {
     await syncLocalGroup(localGroupId);
+  } catch (error) {
+    devLog(`Sync locale en échec pour le groupe local ${localGroupId}`, { error: String(error) });
+    console.error('Failed to sync tab group', error);
   } finally {
     runningGroups.delete(localGroupId);
     if (rerunRequested.delete(localGroupId)) {
@@ -96,7 +100,7 @@ async function syncLocalGroup(localGroupId: number): Promise<void> {
     }
   }
 
-  await setSyncedGroup(currentState);
+  await pushSyncedGroup(currentState);
   await setSnapshot(syncId, currentState);
 }
 
@@ -174,6 +178,7 @@ export async function handleGroupRemoved(
   // a stale/empty entry behind.
   devLog(`Groupe "${title ?? ''}" vidé onglet par onglet → supprimé de la synchro`);
   await removeSyncedGroup(syncId);
+  await clearSyncError(syncId);
   await removeMappingByLocalGroupId(localGroupId);
   await clearSnapshot(syncId);
 }
