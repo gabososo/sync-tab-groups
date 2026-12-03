@@ -6,6 +6,7 @@ import { getLocalGroupIdForSyncId, removeMappingBySyncId } from '../lib/localGro
 import { isSyncedGroupKey, summarizeGroup, syncedGroupIdFromKey, type SyncedGroup } from '../lib/model';
 import { applyRemoteGroup } from '../lib/reconciler';
 import { clearSnapshot, setSnapshot } from '../lib/snapshot';
+import { clearSyncError } from '../lib/syncErrors';
 
 async function handleChange(
   key: string,
@@ -28,6 +29,7 @@ async function handleChange(
   });
 
   if (newValue === undefined) {
+    await clearSyncError(syncId);
     devLog(`Groupe "${oldValue?.title ?? syncId}" supprimé partout ← reçu`);
 
     if (localGroupId === undefined) {
@@ -76,6 +78,7 @@ async function handleChange(
       : undefined,
   );
   await setSnapshot(syncId, newValue);
+  await clearSyncError(syncId);
   devLog(`Mise à jour reçue appliquée sur le groupe local ${localGroupId}`, { syncId });
 }
 

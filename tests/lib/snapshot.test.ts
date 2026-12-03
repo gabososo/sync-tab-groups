@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { browserMock } from '../setup';
-import { clearSnapshot, getSnapshot, hasChangedSinceSnapshot, setSnapshot } from '../../src/lib/snapshot';
+import { clearAllSnapshots, clearSnapshot, getSnapshot, hasChangedSinceSnapshot, setSnapshot } from '../../src/lib/snapshot';
 import type { SyncedGroup } from '../../src/lib/model';
 
 function makeGroup(overrides: Partial<SyncedGroup> = {}): SyncedGroup {
@@ -61,5 +61,22 @@ describe('hasChangedSinceSnapshot', () => {
     await setSnapshot('g1', makeGroup());
     const current = makeGroup({ tabs: [{ url: 'https://new.example', title: 'New', index: 0 }] });
     expect(await hasChangedSinceSnapshot('g1', current)).toBe(true);
+  });
+});
+
+describe('concurrent snapshot writes', () => {
+  it('keeps every snapshot written at the same time', async () => {
+    await Promise.all([setSnapshot('g1', makeGroup()), setSnapshot('g2', makeGroup({ id: 'g2' }))]);
+
+    expect(await getSnapshot('g1')).toBeDefined();
+    expect(await getSnapshot('g2')).toBeDefined();
+  });
+
+  it('clears every snapshot', async () => {
+    await setSnapshot('g1', makeGroup());
+
+    await clearAllSnapshots();
+
+    expect(await getSnapshot('g1')).toBeUndefined();
   });
 });

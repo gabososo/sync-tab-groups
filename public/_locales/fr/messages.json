@@ -90,5 +90,49 @@
   },
   "localGroupSuffix": {
     "message": "local"
+  },
+  "cloudPanelTitle": {
+    "message": "Stockage cloud"
+  },
+  "cloudUsage": {
+    "message": "$USED$ Ko utilisés sur $QUOTA$ Ko ($PERCENT$ %)",
+    "placeholders": {
+      "used": {
+        "content": "$1"
+      },
+      "quota": {
+        "content": "$2"
+      },
+      "percent": {
+        "content": "$3"
+      }
+    }
+  },
+  "cloudUsageUnavailable": {
+    "message": "Taille du stockage indisponible"
+  },
+  "cloudReset": {
+    "message": "Réinitialiser les données cloud"
+  },
+  "cloudResetWarning": {
+    "message": "Tous les groupes synchronisés seront supprimés du cloud, sur tous les appareils. Les onglets ouverts restent en groupes locaux. Action irréversible."
+  },
+  "cloudResetConfirm": {
+    "message": "Oui, tout supprimer"
+  },
+  "cloudResetFailed": {
+    "message": "La réinitialisation a échoué. Réessayez."
+  },
+  "tabGroups": {
+    "message": "Groupes"
+  },
+  "tabCloud": {
+    "message": "Cloud"
+  },
+  "syncErrorTooLarge": {
+    "message": "Non synchronisé : ce groupe dépasse la limite de 8 Ko. Scindez-le ou fermez des onglets."
+  },
+  "syncErrorWriteFailed": {
+    "message": "Non synchronisé : Firefox a refusé l'écriture. Vérifiez l'espace cloud utilisé."
   }
 }

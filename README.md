@@ -16,6 +16,7 @@ live-synced, or close it without losing it.
   ignored) offers to rename the local group, keep the local tabs, keep the cloud tabs, or merge both.
 - "Sync now" button to force a local catch-up.
 - Containers: each synced tab reopens in its container on the other devices (see the FAQ).
+- Cloud tab: shows how much of the Firefox sync storage quota is used, and can reset all cloud data.
 - Custom tab titles: right-click a tab, then "Rename tab" (and "Reset title" to undo). Synced with the group, see the
   FAQ.
 - English and French interface.
@@ -28,7 +29,8 @@ live-synced, or close it without losing it.
 
 ## Usage
 
-Open the extension popup (toolbar button). It has three sections:
+Open the extension popup (toolbar button). It has two tabs, **Groups** (default) and **Cloud**; the "Sync now" button
+stays available on both. The Groups tab has three sections:
 
 | Section                     | Content                                                | Actions       |
 |-----------------------------|--------------------------------------------------------|---------------|
@@ -40,6 +42,8 @@ Open the extension popup (toolbar button). It has three sections:
 - **Close** closes the group on this device only. It stays synced and can be reopened anywhere.
 - **Delete** removes the group from the sync on every device. On devices where it is open, the tabs stay open as a plain
   local group.
+- The **Cloud** tab of the popup shows the used and allowed sync storage. **Reset cloud data**, after confirmation,
+  deletes every synced group from the cloud on all devices; open tabs stay open as plain local groups.
 - **Open** recreates the group (tabs, title, color) on this device and keeps it linked to the sync.
 
 ## How it works
@@ -89,7 +93,8 @@ own.
 
 Limits imposed by Firefox on `storage.sync`: 100 KB in total, 8 KB per item, 512 items. Since one group is one item, a
 group with a very large number of tabs or very long URLs can exceed 8 KB, in which case the write is rejected by the
-browser and that group stops syncing. Splitting it in two groups works around it. Firefox for Android does not sync
+browser and that group stops syncing; the popup then shows a warning under it. Splitting it in two groups works around
+it. Firefox for Android does not sync
 extension storage, so this extension needs desktop Firefox.
 
 ### With 2 clients synced, how long does it take to see a change on the other client?

@@ -1,7 +1,9 @@
 import browser from 'webextension-polyfill';
 import { groupContentEqual, type SyncedGroup } from './model';
+import { createSerialQueue } from './serialQueue';
 
 const SNAPSHOT_KEY = 'groupSnapshots';
+const enqueue = createSerialQueue();
 
 type RawSnapshots = Record<string, SyncedGroup>;
 
@@ -20,15 +22,23 @@ export async function getSnapshot(syncId: string): Promise<SyncedGroup | undefin
 }
 
 export async function setSnapshot(syncId: string, group: SyncedGroup): Promise<void> {
-  const snapshots = await readSnapshots();
-  snapshots[syncId] = group;
-  await writeSnapshots(snapshots);
+  await enqueue(async () => {
+    const snapshots = await readSnapshots();
+    snapshots[syncId] = group;
+    await writeSnapshots(snapshots);
+  });
 }
 
 export async function clearSnapshot(syncId: string): Promise<void> {
-  const snapshots = await readSnapshots();
-  delete snapshots[syncId];
-  await writeSnapshots(snapshots);
+  await enqueue(async () => {
+    const snapshots = await readSnapshots();
+    delete snapshots[syncId];
+    await writeSnapshots(snapshots);
+  });
+}
+
+export async function clearAllSnapshots(): Promise<void> {
+  await enqueue(() => writeSnapshots({}));
 }
 
 export async function hasChangedSinceSnapshot(syncId: string, current: SyncedGroup): Promise<boolean> {

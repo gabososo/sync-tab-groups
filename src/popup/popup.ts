@@ -16,6 +16,9 @@ import { buildDebugDump } from '../lib/diagnostics';
 import { isDebugMode, setDebugMode } from '../lib/devMode';
 import { createTripleClickDetector } from './debugToggle';
 import { runMergeChoice, type MergeChoice } from './conflictChoice';
+import { SyncWriteError, type SyncErrorReason } from '../lib/syncErrors';
+import { setupViewTabs } from './viewTabs';
+import { createCloudPanel, type CloudPanel } from './cloudPanel';
 import { t } from '../lib/i18n';
 
 const appElement = document.getElementById('app');
@@ -72,6 +75,26 @@ function groupRow(colorName: string, name: string, tabCount: number, buttons: HT
   row.appendChild(actions);
 
   return row;
+}
+
+function syncErrorMessage(reason: SyncErrorReason): string {
+  return t(reason === 'tooLarge' ? 'syncErrorTooLarge' : 'syncErrorWriteFailed');
+}
+
+function syncErrorRow(reason: SyncErrorReason): HTMLElement {
+  const div = document.createElement('div');
+  div.className = 'sync-error';
+  div.setAttribute('role', 'alert');
+  div.textContent = syncErrorMessage(reason);
+  return div;
+}
+
+function reportActionError(error: unknown): void {
+  console.error('Group action failed', error);
+  if (error instanceof SyncWriteError) {
+    showToast(syncErrorMessage(error.reason));
+  }
+  scheduleRender();
 }
 
 function makeButton(label: string, onClick: () => void, variant?: 'danger'): HTMLButtonElement {
@@ -136,7 +159,7 @@ function renderLocalSection(groups: LocalGroupInfo[]): HTMLElement {
 
   for (const group of groups) {
     const shareBtn = makeButton(t('buttonShare'), () => {
-      void shareGroup(group.localGroupId).then(scheduleRender);
+      void shareGroup(group.localGroupId).then(scheduleRender, reportActionError);
     });
     el.appendChild(groupRow(group.color, group.title, group.tabCount, [shareBtn]));
   }
@@ -167,6 +190,9 @@ function renderOpenSection(groups: SyncedGroupInfo[]): HTMLElement {
       'danger',
     );
     el.appendChild(groupRow(info.group.color, info.group.title, info.group.tabs.length, [closeBtn, deleteBtn]));
+    if (info.syncError !== undefined) {
+      el.appendChild(syncErrorRow(info.syncError));
+    }
   }
 
   return el;
@@ -218,7 +244,10 @@ function renderConflictChoice(info: SyncedGroupInfo, conflicts: LocalGroupInfo[]
   area.appendChild(heading);
 
   const choose = (choice: MergeChoice): void => {
-    void runMergeChoice(choice, info, target).then(closeConflictArea);
+    void runMergeChoice(choice, info, target).then(closeConflictArea, (error: unknown) => {
+      reportActionError(error);
+      closeConflictArea();
+    });
   };
 
   const actions = document.createElement('div');
@@ -261,6 +290,10 @@ function renderClosedSection(groups: SyncedGroupInfo[]): HTMLElement {
     );
     el.appendChild(groupRow(info.group.color, info.group.title, info.group.tabs.length, [openBtn, deleteBtn]));
 
+    if (info.syncError !== undefined) {
+      el.appendChild(syncErrorRow(info.syncError));
+    }
+
     if (expandedConflict?.syncId === info.syncId) {
       el.appendChild(renderConflictChoice(info, expandedConflict.conflicts));
     }
@@ -276,7 +309,28 @@ browser.storage.onChanged.addListener((changes) => {
     return;
   }
   scheduleRender();
+  cloudPanel?.refresh();
 });
+
+function setupViews(): CloudPanel | undefined {
+  const groupsTab = document.getElementById('tab-groups');
+  const cloudTab = document.getElementById('tab-cloud');
+  const cloudView = document.getElementById('cloud-panel');
+  if (groupsTab === null || cloudTab === null || cloudView === null) {
+    return undefined;
+  }
+
+  const panel = createCloudPanel(cloudView);
+  groupsTab.textContent = t('tabGroups');
+  cloudTab.textContent = t('tabCloud');
+  setupViewTabs([
+    { tab: groupsTab, view: app },
+    { tab: cloudTab, view: cloudView, onShow: panel.open },
+  ]);
+  return panel;
+}
+
+const cloudPanel = setupViews();
 
 const brandVersion = document.getElementById('brand-version');
 if (brandVersion !== null) {
