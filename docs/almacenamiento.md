@@ -51,7 +51,9 @@ Sin eso, los datos se quedan en el dispositivo.
 | `debugLog`                 | Últimas 400 entradas del registro (solo en modo debug) | `devLog.ts`           |
 
 Las escrituras de lectura-modificación-escritura (mapa, instantáneas, errores) pasan por una cola en serie
-(`serialQueue.ts`) para que dos operaciones simultáneas no se pisen.
+(`serialQueue.ts`) para que dos operaciones simultáneas no se pisen. Esa cola vive en memoria, así que solo ordena
+las escrituras dentro de un mismo contexto: el popup y el background tienen colas independientes y, en teoría, una
+escritura de cada uno sobre la misma clave podría solaparse y perder una actualización.
 
 ## Otros almacenes
 
