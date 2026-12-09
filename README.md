@@ -48,6 +48,8 @@ stays available on both. The Groups tab has three sections:
 
 ## How it works
 
+Detailed technical documentation (in Spanish), with every workflow step by step: [docs/](docs/README.md).
+
 - Each synced group is stored as one item (`group:<id>`) in `browser.storage.sync`, the WebExtension storage that
   Firefox Sync replicates through your Mozilla account. No server of ours is involved, and the extension declares that
   it collects no data.
